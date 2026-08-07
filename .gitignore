@@ -1,0 +1,17 @@
+#构建产物
+build/
+*.o
+*.so
+*.a
+*.exe
+#编辑器
+.vscode/
+.idea/
+*.swp
+#日志
+*.log
+
+#旧ELF二进制（防止回归）
+phase0-c-fundamentals/*/event_dispatcher
+phase0-c-fundamentals/*/logger/logger
+phase0-c-fundamentals/*/packer/packer
