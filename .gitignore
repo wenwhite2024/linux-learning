@@ -1,17 +1,27 @@
-#构建产物
+# 构建产物
 build/
 *.o
 *.so
 *.a
-*.exe
-#编辑器
+
+# 编辑器/IDE
 .vscode/
 .idea/
 *.swp
-#日志
+
+# 运行时日志
 *.log
 
-#旧ELF二进制（防止回归）
-phase0-c-fundamentals/*/event_dispatcher
-phase0-c-fundamentals/*/logger/logger
-phase0-c-fundamentals/*/packer/packer
+# 历史C练习产物（一次性归档二进制）
+phase0-c-fundamentals/**/bench
+phase0-c-fundamentals/**/parser
+phase0-c-fundamentals/**/monitor
+phase0-c-fundamentals/**/sensor_cache
+phase0-c-fundamentals/**/hello
+phase0-c-fundamentals/**/packer
+phase0-c-fundamentals/**/logger
+phase0-c-fundamentals/**/event_dispatcher
+phase0-c-fundamentals/**/config_sys
+phase0-c-fundamentals/**/deploy/hello
+phase0-c-fundamentals/week1/build_and_deploy.sh
+
