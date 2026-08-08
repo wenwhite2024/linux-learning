@@ -16,3 +16,7 @@ endif()
 add_executable(cp_sys src/syscall_copy.c)
 set_target_properties(cp_sys PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 target_compile_options(cp_sys PRIVATE -Wall -Wextra -O2)
+
+add_executable(dup2_redirect src/dup2_redirect.c)
+set_target_properties(dup2_redirect PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+target_compile_options(dup2_redirect PRIVATE -Wall -Wextra -O2)
