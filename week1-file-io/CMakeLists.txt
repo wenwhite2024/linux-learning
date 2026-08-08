@@ -20,3 +20,7 @@ target_compile_options(cp_sys PRIVATE -Wall -Wextra -O2)
 add_executable(dup2_redirect src/dup2_redirect.c)
 set_target_properties(dup2_redirect PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 target_compile_options(dup2_redirect PRIVATE -Wall -Wextra -O2)
+
+add_executable(inotify_minimal src/inotify_minimal.c)
+set_target_properties(inotify_minimal PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+target_compile_options(inotify_minimal PRIVATE -Wall -Wextra -O2)
