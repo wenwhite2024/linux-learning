@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <errno.h>
 #include <string.h>
+#include <stddef.h>
 
 //1.错误枚举
 enum {
@@ -12,21 +13,39 @@ enum {
     ERR_IO,
 };
 
+static ssize_t full_write(int fd,const void *buf,size_t count){
+    const char *p =buf;
+    size_t left = count;
+    while(left>0){
+        ssize_t w = write(fd,p,left);
+        if(w ==-1){
+            if(errno==EINTR)
+            {
+                continue;
+            }
+            return -1;
+        }
+        left-=(size_t)w;
+        p+=w;
+    }
+    return (ssize_t)count;
+}
+
+
 //2.核心API实现
 int copy_file(const char *filein,const char *fileout){
     
     //1.打开源文件（只读
     int fd_in=open(filein,O_RDONLY);
     if(fd_in==-1){
-        int saved_errno = errno;
-        fprintf(stderr,"[%s]open failed:%s\n",filein,strerror(saved_errno));
+        fprintf(stderr,"[%s]open failed:%s\n",filein,strerror(errno));
         return ERR_SRC;
     }
     //2.打开目标文件
     int fd_out=open(fileout,O_WRONLY|O_CREAT|O_TRUNC,0644);
     if(fd_out==-1){
-        int saved_errno = errno;
-        fprintf(stderr,"[%s]open failed:%s\n",fileout,strerror(saved_errno));
+
+        fprintf(stderr,"[%s]open failed:%s\n",fileout,strerror(errno));
         close(fd_in);
         return ERR_DST;
     }
@@ -37,18 +56,15 @@ int copy_file(const char *filein,const char *fileout){
 
     //4.循环搬运数据
     while((bytes_read = read(fd_in, buf, sizeof(buf))) > 0) {
-        bytes_write = write(fd_out, buf, bytes_read);
-        if(bytes_write != bytes_read) {
-            int saved_errno = errno;
-            fprintf(stderr,"[%s]write failed:%s\n",fileout,strerror(saved_errno));
+        if(full_write(fd_out,buf,bytes_read)==-1){
+            fprintf(stderr,"[%s]write failed:%s\n",fileout,strerror(errno));
             close(fd_in);
             close(fd_out);
             return ERR_IO;
         }
     }
     if(bytes_read==-1){
-        int saved_errno = errno;
-        fprintf(stderr,"[%s]read failed:%s\n",filein,strerror(saved_errno));
+        fprintf(stderr,"[%s]read failed:%s\n",filein,strerror(errno));
         close(fd_in);
         close(fd_out);
         return ERR_IO;
