@@ -16,15 +16,15 @@
 
 #include <stdio.h>
 
-static void trigger(int depth) {
-    int *ptr = NULL;        // ← 故意: 指针永远是 NULL
-    *ptr = depth;           // ← 触发 SIGSEGV
-    printf("you will never see this: %d\n", *ptr);
-}
+int main(void){
+    int *p = NULL;
+    int arr[10];
+    for(int i = 0; i < 10; i++){
+       arr[i] = i;
+       printf("%d\n",arr[i]);    
+    }
 
-int main(int argc, char *argv[]) {
-    (void)argc;
-    (void)argv;
-    trigger(42);
+    *p = 555;
+    printf("will not print\n");
     return 0;
 }
