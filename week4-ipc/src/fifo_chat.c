@@ -66,15 +66,64 @@
 
 #define FIFO_PATH "/tmp/week4_fifo"
 
+static void cleanup(void){
+    unlink(FIFO_PATH);
+}
+
 int main(int argc, char *argv[]) {
     (void)argc;
     (void)argv;
 
+    atexit(cleanup);
     if (argc < 2) {
         fprintf(stderr, "Usage: %s <sender|receiver>\n", argv[0]);
         return 1;
     }
 
-    fprintf(stderr, "fifo_chat: TODO - 见文件头注释\n");
-    return 1;
+    if(strcmp(argv[1],"sender")==0){
+        unlink(FIFO_PATH);
+        if(mkfifo(FIFO_PATH,0644)==-1 && errno!=EEXIST){
+            perror("mkfifo");
+            return 1;
+        }
+        int fd = open(FIFO_PATH,O_WRONLY);
+        if(fd<0){
+            perror("open fifo w");
+            return 1;
+        }
+        // char buf[64];
+        // ssize_t rd_num;
+        // while((rd_num=(read(STDIN_FILENO,buf,sizeof(buf))))>0){
+        //     write(fd, buf, rd_num);
+
+        // }
+        // if(rd_num<0){
+        //     perror("read stdin");
+        // }
+        char *buf="hello world";
+        write(fd, buf, strlen(buf));
+        
+        close(fd);//释放管道
+        return 0;
+    }else if(strcmp(argv[1],"receiver")==0){
+        int fd = open(FIFO_PATH, O_RDONLY);
+        if(fd<0){
+            perror("open fifo r");
+            return 1;
+        }
+        printf("receiver: waiting for sender to open FIFO...\n");
+        char buf[64];
+        ssize_t n;
+        while((n=read(fd,buf,sizeof(buf)))>0){
+            write(STDOUT_FILENO,buf,n);
+        }
+
+        close(fd);
+    }
+    else{
+        fprintf(stderr, "Usage: %s <sender|receiver>\n", argv[0]);
+        return 1;
+    }
+
+    return 0;
 }

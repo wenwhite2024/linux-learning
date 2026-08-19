@@ -56,15 +56,110 @@
  *   }
  */
 
+#define _POSIX_C_SOURCE 200809L
+
 #include <stdio.h>
 #include <signal.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <stdlib.h>
+#include <errno.h>
+//信号标志
+static volatile sig_atomic_t g_got_usr1 = 0;
+static volatile sig_atomic_t g_got_chld = 0;
+static volatile sig_atomic_t g_need_exit = 0;
+
+//信号处理函数
+void handler_usr1(int sig) {
+    (void)sig;
+    g_got_usr1 = 1;
+}
+void handler_chld(int sig){
+    (void)sig;
+    g_got_chld = 1;
+}
+void handler_int(int sig){
+    (void)sig;
+    g_need_exit = 1;
+}
+//统一封装信号注册函数
+static void setup_signal(void){
+    struct sigaction sa;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART;
+    //注册信号处理函数
+    sa.sa_handler = handler_usr1;
+    if(sigaction(SIGUSR1, &sa,NULL)){
+        perror("sigaction");
+        exit(EXIT_FAILURE);
+    }
+    
+    sa.sa_handler = handler_chld;
+    if(sigaction(SIGCHLD, &sa,NULL)){
+        perror("sigaction");
+        exit(EXIT_FAILURE);
+    }
+    sa.sa_handler = handler_int;
+    if(sigaction(SIGINT, &sa,NULL)){
+        perror("sigaction");
+        exit(EXIT_FAILURE);
+    }
+
+}
 
 int main(int argc, char *argv[]) {
     (void)argc;
     (void)argv;
 
-    fprintf(stderr, "signal_demo: TODO - 见文件头注释\n");
-    return 1;
+    setup_signal();
+    pid_t pid;
+
+    printf("Main Process PID = %d\n",getpid());
+    printf("Tips:\n");
+    printf("    Ctrl+C   -> SIGINT\n");
+    printf("    kill -USR1 %d -> SIGUSR1\n",getpid());
+    printf("    Will create a child process(sleep 4s then exit\n\n");
+
+    //创建子进程
+    pid = fork();
+    if(pid <0){
+        perror("fork");
+        return EXIT_FAILURE;
+    }
+
+    if(pid == 0){
+        //===========子进程===========
+        printf("[Child] pid = %d running ...\n",getpid());
+        sleep(4);
+        printf("[Child] exit\n");
+        fflush(stdout);
+        _exit(EXIT_SUCCESS);
+    }
+
+    //=========主进程=========
+    // ========== 警告：while+pause 存在lost wakeup竞态条件 ==========
+    while(!g_need_exit){
+        pause();//阻塞，等待信道抵达,收到信号后pause返回-1,errno = EINTR
+        //处理SIGUSR1
+        if(g_got_usr1){
+            printf("[Main] Received SIGUSR1!\n");
+            g_got_usr1 = 0;
+        }
+        //处理SIGCHLD
+        if(g_got_chld){
+            int wstatus;
+            while(waitpid(-1,&wstatus,WNOHANG)>0){
+                if(WIFEXITED(wstatus)){
+                    printf("[Main] Child process exited with status %d\n",WEXITSTATUS(wstatus));
+                }else if(WIFSIGNALED(wstatus)){
+                    printf("[Main] Child process killed by signal %d\n",WTERMSIG(wstatus));
+                }
+                
+            }
+            g_got_chld = 0;
+        }
+    }
+    //优雅退出
+    printf("[Main] exit\n");
+    return 0;
 }

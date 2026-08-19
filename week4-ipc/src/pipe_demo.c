@@ -48,7 +48,8 @@
  *       const char *msg = "hello from parent\n";
  *       write(pipefd[1], msg, strlen(msg));
  *       close(pipefd[1]);
- *       waitpid(pid, NULL, 0);
+ *       waitpid(pid, NULL, 0)
+ * 
  *   }
  */
 
@@ -58,10 +59,48 @@
 #include <unistd.h>
 #include <sys/wait.h>
 
+
 int main(int argc, char *argv[]) {
     (void)argc;
     (void)argv;
 
-    fprintf(stderr, "pipe_demo: TODO - 见文件头注释\n");
-    return 1;
+    int pipefd[2];
+    if(pipe(pipefd) == -1){
+        perror("pipe");
+        return 1;
+    }
+    pid_t pid = fork();
+    if(pid == 0){
+        close(pipefd[1]);
+        char buf[64];
+        ssize_t n ;
+        printf("child: start read...\n");
+        while((n = read(pipefd[0],buf,sizeof(buf))) > 0){
+            write(STDOUT_FILENO,buf,n);
+        }
+        
+        if(n == -1){
+            perror("read");
+        }        
+        close(pipefd[0]);
+        _exit(0);
+
+    }else if(pid > 0){
+        close(pipefd[0]);
+        const char *msg = "hello from parent\n";
+        ssize_t wn = write(pipefd[1],msg,strlen(msg));
+        if(wn == -1){
+            perror("write");
+            close(pipefd[1]);
+            return 1;
+        }
+        printf("parent: wrote %zd bytes\n",wn);
+        close(pipefd[1]);
+        waitpid(pid,NULL,0);
+
+    }else {
+        perror("fork");
+        return 1;
+    }
+    return 0;
 }
