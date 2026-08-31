@@ -241,8 +241,7 @@ while (scanf("%d", &val) == 1) { ... }  // ❌ 非数字输入 → 死循环
 
 ### 6.3 POSIX sem 跨重启残留
 
-如果 writer 上次 Ctrl-C 退出没 unlink → `/dev/shm/sem.<random>` 仍在。
-下次 writer 启动 `sem_open(O_CREAT)` 看到名字已被占用 → **复用旧 sem**，但旧 sem 的值可能是 0（被 reader 持有未释放）。
+如果 writer 上次 Ctrl-C 退出没 unlink → `/dev/shm/sem.<random>` 仍在。下次 writer 启动 `sem_open(O_CREAT)` 看到名字已被占用 → **复用旧 sem**，但旧 sem 的值可能是 0（被 reader 持有未释放）。
 **后果**：reader 阻塞 `sem_wait` 永远等不到。
 
 **Day 4 解法**：writer 启动时先 `sem_unlink`（+ `shm_unlink`）清残留。
@@ -258,8 +257,7 @@ target_link_libraries(mmap_share rt)
 
 ### 6.5 mmap 后 close(fd) 是安全的
 
-mmap 建立映射后，**fd 可以立即 close**——内核会在 munmap 时才真正释放物理页。
-不关 fd 会让 fd 表浪费一个 slot；fork 时还会被 child 继承。
+mmap 建立映射后，**fd 可以立即 close**——内核会在 munmap 时才真正释放物理页。不关 fd 会让 fd 表浪费一个 slot；fork 时还会被 child 继承。
 
 ### 6.6 `sem_wait` 必须处理 EINTR
 
@@ -272,15 +270,12 @@ while (sem_wait(sem) == -1 && errno == EINTR) {}  // 重试
 
 ### 6.7 cleanup() 的 fd 参数是死参数
 
-修过的 code smell：原来 `cleanup(addr, fd, sem, do_unlink)`，fd 总是传 -1。
-修后只留 `cleanup(addr, sem, do_unlink)`——close 已经在 mmap 后立即做了。
+修过的 code smell：原来 `cleanup(addr, fd, sem, do_unlink)`，fd 总是传 -1。修后只留 `cleanup(addr, sem, do_unlink)`——close 已经在 mmap 后立即做了。
 
 ### 6.8 `last_val = 0` 漏报首写 0
 
-POSIX `shm_open` 创建后**内核保证清零**，所以初始 `value=0`。
-reader 用 `last_val=0` 比较 → 如果首写是 0，cur==last_val，不会打印。
-**Day 4 解法**：writer 启动后 `shm_ptr->value = 0`（在 sem 保护下），保持初始为 0；
-若首写 0，cur==last_val 仍然不打印——这是设计取舍：
+POSIX `shm_open` 创建后**内核保证清零**，所以初始 `value=0`。reader 用 `last_val=0` 比较 → 如果首写是 0，cur==last_val，不会打印。
+**Day 4 解法**：writer 启动后 `shm_ptr->value = 0`（在 sem 保护下），保持初始为 0；若首写 0，cur==last_val 仍然不打印——这是设计取舍：
 - A. 用哨兵区分"无值"和"值为 0"：加 `seq` 字段
 - B. 接受首写 0 漏报（demo）
 - C. 用 `INT_MIN` 或 `NaN` 当哨兵

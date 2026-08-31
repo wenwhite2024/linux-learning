@@ -46,15 +46,12 @@ if (pid == 0) {
 
 ## 4. 易踩坑
 
-1. **必须双端 close**：父子各 close 不用的一端。**否则 read 不返回 EOF**，
-   子进程永远阻塞。这是写 pipe 的第一大坑。
-2. **管道是字节流，不是消息流**：父分两次 write 可能被子一次 read 全部读出。
-   Capstone 里如果做"按行日志"，要自己加 `\n` 边界协议或换 stdio 文件流。
-3. **write 可能被信号打断 (EINTR)**：实际代码应 `while (n != len && errno == EINTR)`
-   重试。Day 1 简单场景（18 字节一次写完）不会触发，但工业代码要防。
+1. **必须双端 close**：父子各 close 不用的一端。**否则 read 不返回 EOF**，子进程永远阻塞。这是写 pipe 的第一大坑。
+2. **管道是字节流，不是消息流**：父分两次 write 可能被子一次 read 全部读出。Capstone 里如果做"按行日志"，要自己加 `\n` 边界协议或换 stdio 文件流。
+3. **write 可能被信号打断 (EINTR)**：实际代码应 `while (n != len && errno == EINTR)` 重试。Day 1 简单场景（18 字节一次写完）不会触发，但工业代码要防。
 4. **stdio 缓冲 vs syscall 直写**（隐含学习点）：
    - `write(STDOUT_FILENO, ...)` syscall → 立即进 kernel
-   - `printf(...)` → 走 FILE\* 缓冲，重定向到文件时变全缓冲，进程异常退出 (`_exit`) **不 flush**
+   - `printf(...)` → 走 FILE* 缓冲，重定向到文件时变全缓冲，进程异常退出 (`_exit`) **不 flush**
    - Day 3 signal handler 强调 "用 write 不用 printf" 就是这个原因
 
 ## 5. strace 看什么
@@ -75,17 +72,13 @@ strace -f -e trace=pipe,read,write,close ./build/pipe_demo
 [pid M]   wait4(N, ...)                                 ← 父 wait
 ```
 
-两个 pid（N 和 M）= fork 之后的两个进程。**write→close→read→EOF** 这条链是
-pipe 最经典的生命周期。
+两个 pid（N 和 M）= fork 之后的两个进程。**write→close→read→EOF** 这条链是 pipe 最经典的生命周期。
 
 ## 6. 关键认知
 
-- **pipe 是 fd 共享的最小单元**：fork 之后两个进程天然拿到同一对 fd。
-  这是后续所有 IPC（fifo / socketpair / eventfd）的内核机制基础。
-- **EOF 信号 = 写端 close**：这是 Unix "一切皆文件" 的副作用，关闭写端
-  对读端表现为 EOF。**写端不关 → 永远阻塞**。
-- **stdin/stdout/stderr 也是 fd（0/1/2），pipe 是 fd（≥3）**——同一个 `write`
-  syscall 既能写文件也能写管道，区别只在 fd 指向什么。
+- **pipe 是 fd 共享的最小单元**：fork 之后两个进程天然拿到同一对 fd。这是后续所有 IPC（fifo / socketpair / eventfd）的内核机制基础。
+- **EOF 信号 = 写端 close**：这是 Unix "一切皆文件" 的副作用，关闭写端对读端表现为 EOF。**写端不关 → 永远阻塞**。
+- **stdin/stdout/stderr 也是 fd（0/1/2），pipe 是 fd（≥3）**——同一个 `write` syscall 既能写文件也能写管道，区别只在 fd 指向什么。
 
 ## 7. Capstone 对应
 

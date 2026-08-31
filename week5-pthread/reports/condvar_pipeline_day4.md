@@ -1,7 +1,8 @@
 # Day 4: condvar_pipeline（条件变量 + 环形缓冲 + 生产者消费者）
-日期：2026-08-21
-工具：pthread_cond_wait / signal / broadcast + mutex + ring buffer + tsan
-对象：./build/condvar_pipeline {spsc|lost-wakeup|spmc|all}
+
+**日期**：2026-08-21  
+**工具**：`pthread_cond_wait` / `signal` / `broadcast` + mutex + ring buffer + tsan  
+**对象**：`./build/condvar_pipeline {spsc|lost-wakeup|spmc|all}`
 
 ## 1. 目标
 
