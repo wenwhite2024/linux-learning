@@ -81,16 +81,13 @@ handler 里**只能调** async-signal-safe 函数（`man 7 signal-safety`）：
 - ✅ `write` / `read` / `_exit` / `kill` / `pause` / `sigaction`
 - ❌ `printf` / `fprintf` / `malloc` / `exit` / `strlen` / 任何 stdio
 
-**安全模式**：handler 只翻 `volatile sig_atomic_t` 标志，主循环检查后再 printf / fprintf。
-demo 里 `handler_usr1/chld/int` 全是这个套路。
+**安全模式**：handler 只翻 `volatile sig_atomic_t` 标志，主循环检查后再 printf / fprintf。demo 里 `handler_usr1/chld/int` 全是这个套路。
 
 ### 4.2 handler 自身不能被自己的信号重入
-默认行为：进入 handler 时，**当前信号自动加入进程的 signal mask**，handler 跑完才解除。
-所以同一个信号不会重入 handler；但**不同信号**之间没有这个保护。
+默认行为：进入 handler 时，**当前信号自动加入进程的 signal mask**，handler 跑完才解除。所以同一个信号不会重入 handler；但**不同信号**之间没有这个保护。
 
 ### 4.3 不用 `signal()`，用 `sigaction()`
-`signal()` 在 System V 和 BSD 上语义不一致（System V: handler 跑完 handler 不重置；BSD: 重置）。
-`sigaction()` 是 POSIX 标准、语义确定。
+`signal()` 在 System V 和 BSD 上语义不一致（System V: handler 跑完 handler 不重置；BSD: 重置）。`sigaction()` 是 POSIX 标准、语义确定。
 
 ## 5. strace 看什么
 
@@ -143,14 +140,12 @@ wait4(-1, 0x7fff..., WNOHANG, NULL) = -1 ECHILD (没有子进程)
 
 ## 7. 易踩坑（避坑清单更新）
 
-1. **handler 调 printf → UB**：handler 里如果调 printf，可能死锁 stdio 锁、或在多线程程序里直接段错误。
-   必须翻标志 + 主循环处理。demo 已经做对。
+1. **handler 调 printf → UB**：handler 里如果调 printf，可能死锁 stdio 锁、或在多线程程序里直接段错误。必须翻标志 + 主循环处理。demo 已经做对。
 2. **SIGCHLD handler 不 waitpid → 僵尸**：
    - 默认 `SIGCHLD` 行为是忽略；handler 若只翻标志不 waitpid，child 进 Z 状态。
    - demo 里 handler 翻标志 + 主循环 `waitpid(..., WNOHANG)` 收尸，**两者缺一不可**。
 3. **`waitpid` 必须用 `while > 0` 循环收**：
-   - SIGCHLD 在 kernel 里会**合并**（同一信号的 pending 实例只保留一个），
-     即便 N 个 child 同时死，handler 只跑一次。
+   - SIGCHLD 在 kernel 里会**合并**（同一信号的 pending 实例只保留一个），即便 N 个 child 同时死，handler 只跑一次。
    - 单次 waitpid 可能漏收。demo 用了循环，正确。
 4. **`WIFEXITED` / `WEXITSTATUS` 解码 wstatus**：
    - demo 里 wstatus 被收下但没用上。下一步优化点。
@@ -159,14 +154,11 @@ wait4(-1, 0x7fff..., WNOHANG, NULL) = -1 ECHILD (没有子进程)
 6. **`sigaction` 返回值不检查**：
    - 工程代码应检查 `== 0`。
 7. **stdio buffer 在 `_exit` 前没 flush（隐藏 bug）**：
-   - 子进程 `printf("[Child] exit\n"); _exit(EXIT_SUCCESS);` 里的 "[Child] exit"
-     **可能丢**——`_exit` 不 flush stdio buffer。修法：调 `fflush(stdout)` 再 `_exit`，
-     或直接 `write(STDOUT_FILENO, ...)`（async-signal-safe）。
+   - 子进程 `printf("[Child] exit\n"); _exit(EXIT_SUCCESS);` 里的 "[Child] exit" **可能丢**——`_exit` 不 flush stdio buffer。修法：调 `fflush(stdout)` 再 `_exit`，或直接 `write(STDOUT_FILENO, ...)`（async-signal-safe）。
    - **本 demo 默认终端行缓冲，运气好没丢**；重定向到文件（块缓冲）必丢。
    - 当前**保留此 bug 作为学习记录**，等熟练信号后再回头修。
 8. **pause() 与标志位的 lost-wakeup race（理论漏洞）**：
-   - 时序：主循环检查 `!g_need_exit` → 还没调 `pause()` 时 SIGCHLD 到达 →
-     handler 翻标志 → `pause()` 永久阻塞（信号已被消费过）。
+   - 时序：主循环检查 `!g_need_exit` → 还没调 `pause()` 时 SIGCHLD 到达 → handler 翻标志 → `pause()` 永久阻塞（信号已被消费过）。
    - 本 demo child sleep 4 秒、parent 几乎立刻进 pause()，实际撞不上。
    - **正路**：用 `sigsuspend()` 把"检查标志 + 阻塞"做成原子；或 self-pipe / eventfd。
    - 当前**保留此漏洞**作为对信号机制的深入理解锚点；熟练后改 `sigsuspend` 版本。
@@ -184,24 +176,15 @@ wait4(-1, 0x7fff..., WNOHANG, NULL) = -1 ECHILD (没有子进程)
 | `sleep` / `nanosleep` | **永远返回剩余时间 + EINTR** | ❌ |
 | `waitpid(pid, ..., 0)` 阻塞模式 | **不被 SA_RESTART 重启** | ❌ |
 
-man 原文：`pause`、`sleep` 不在 restart 名单里。**想要"信号唤醒 → 立刻处理"**反而不能
-给它们加 SA_RESTART；本 demo 给 SIGUSR1/CHLD/INT 都加了 SA_RESTART，但 pause() 该
-被 EINTR 唤醒还是会被唤醒，跟 SA_RESTART 无关。
+man 原文：`pause`、`sleep` 不在 restart 名单里。**想要"信号唤醒 → 立刻处理"**反而不能给它们加 SA_RESTART；本 demo 给 SIGUSR1/CHLD/INT 都加了 SA_RESTART，但 pause() 该被 EINTR 唤醒还是会被唤醒，跟 SA_RESTART 无关。
 
 ## 9. 关键认知
 
-- **handler 是被 kernel "插入"到用户态执行的**：从你代码看是函数调用，从内核看是
- 一次栈切换（通过 sa_restorer trampoline）。这就是为什么 handler 里不能调非 async-signal-safe 函数——栈切换时锁状态可能不一致。
-- **`volatile sig_atomic_t` 的两个修饰缺一不可**：`volatile` 防止编译器优化（保证每次
- 读写内存）；`sig_atomic_t` 保证读写是原子的（int 类型在所有 POSIX 平台都原子）。
-- **flag 模式 vs self-pipe**：本 demo 是 flag 模式，理论有 lost-wakeup。生产 daemon
- 几乎都用 self-pipe 或 eventfd——把信号转成 fd 可读事件喂给主循环的 select/poll/epoll。
- 这也是为什么 signal 在高性能服务器里最终被 libev/libuv 替代。
-- **SIGCHLD 是 kernel 通过 `clone(..., SIGCHLD, ...)` 承诺的**：不是 handler 自己
- 产生的；如果不注册 handler，child 死时 parent 收 SIGCHLD 默认行为是忽略 → 但 child
- 进 zombie 状态直到 parent `wait()`。
-- **`wait4` 是 `waitpid` 的底层 syscall**：man waitpid 实际指向 wait4。strace 显示
- `wait4` 而不是 `waitpid`。
+- **handler 是被 kernel "插入"到用户态执行的**：从你代码看是函数调用，从内核看是一次栈切换（通过 sa_restorer trampoline）。这就是为什么 handler 里不能调非 async-signal-safe 函数——栈切换时锁状态可能不一致。
+- **`volatile sig_atomic_t` 的两个修饰缺一不可**：`volatile` 防止编译器优化（保证每次读写内存）；`sig_atomic_t` 保证读写是原子的（int 类型在所有 POSIX 平台都原子）。
+- **flag 模式 vs self-pipe**：本 demo 是 flag 模式，理论有 lost-wakeup。生产 daemon 几乎都用 self-pipe 或 eventfd——把信号转成 fd 可读事件喂给主循环的 select/poll/epoll。这也是为什么 signal 在高性能服务器里最终被 libev/libuv 替代。
+- **SIGCHLD 是 kernel 通过 `clone(..., SIGCHLD, ...)` 承诺的**：不是 handler 自己产生的；如果不注册 handler，child 死时 parent 收 SIGCHLD 默认行为是忽略 → 但 child 进 zombie 状态直到 parent `wait()`。
+- **`wait4` 是 `waitpid` 的底层 syscall**：man waitpid 实际指向 wait4。strace 显示 `wait4` 而不是 `waitpid`。
 
 ## 10. Capstone 对应
 
@@ -216,8 +199,7 @@ man 原文：`pause`、`sleep` 不在 restart 名单里。**想要"信号唤醒 
 | `SIGUSR1` / `SIGUSR2` | 自定义事件（dump 状态 / 进入 debug 模式） | handler 只设标志，主循环处理 |
 
 **实际工程补充**（不只是 demo）：
-- `signal(SIGPIPE, SIG_IGN)` 必须在 daemon 启动最早装；fifo_chat Day 2 已留 TODO，
- 本 Day 把这个补上：
+- `signal(SIGPIPE, SIG_IGN)` 必须在 daemon 启动最早装；fifo_chat Day 2 已留 TODO，本 Day 把这个补上：
   ```c
   // fifo_chat.c 启动时：
   signal(SIGPIPE, SIG_IGN);   // 配合 write 返回值检查
@@ -241,9 +223,7 @@ man 原文：`pause`、`sleep` 不在 restart 名单里。**想要"信号唤醒 
 - 跨进程可见：MAP_SHARED 是关键；MAP_PRIVATE 改了也不通知别人
 - 删除：`munmap` + `close` + `shm_unlink`（POSIX）或 `shmctl(IPC_RMID)`（System V）
 
-可串的 Capstone 场景：reader 把温度值写到 mmap ring buffer，aggregator 从同一 buffer
-读出来做滤波 / 上报。**比 pipe 快**（零拷贝）、比 socket 简单（不走协议），
-**比 signal 信息量大**（整段结构体而不是一个 int）。
+可串的 Capstone 场景：reader 把温度值写到 mmap ring buffer，aggregator 从同一 buffer 读出来做滤波 / 上报。**比 pipe 快**（零拷贝）、比 socket 简单（不走协议），**比 signal 信息量大**（整段结构体而不是一个 int）。
 
 ## 12. 报告修订记录
 

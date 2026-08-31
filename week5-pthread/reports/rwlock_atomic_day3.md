@@ -1,7 +1,8 @@
 # Day 3: rwlock_atomic（pthread_rwlock + pthread_spinlock + <stdatomic.h>）
-日期：2026-08-21
-工具：pthread_rwlock / pthread_spinlock / atomic_fetch_add + chrono（clock_gettime）
-对象：./build/rwlock_atomic {rwlock|spinlock|atomic|all}
+
+**日期**：2026-08-21  
+**工具**：`pthread_rwlock` / `pthread_spinlock` / `atomic_fetch_add` + chrono（clock_gettime）  
+**对象**：`./build/rwlock_atomic {rwlock|spinlock|atomic|all}`
 
 ## 1. 目标
 

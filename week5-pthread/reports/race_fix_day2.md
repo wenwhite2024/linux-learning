@@ -1,7 +1,8 @@
 # Day 2: race_fix（数据竞态 + pthread_mutex + pthread_once + 死锁）
-日期：2026-08-20
-工具：pthread_mutex / pthread_once / ThreadSanitizer + strace
-对象：./build/race_fix {race|mutex|once|deadlock|deadlock-real}
+
+**日期**：2026-08-20  
+**工具**：`pthread_mutex` / `pthread_once` / ThreadSanitizer + strace  
+**对象**：`./build/race_fix {race|mutex|once|deadlock|deadlock-real}`
 
 ## 1. 目标
 
@@ -214,7 +215,7 @@ futex(0x5649bae0a0c0, FUTEX_WAKE_PRIVATE, 1) = 1               ← 唤醒 1 个 
 strace -f -e trace=futex ./build/race_fix deadlock-real
 ```
 
-Ctrl-C 那一刻抓到的：
+Ctrl-C 的那一刻抓到的：
 ```
 [pid 410579] futex(0x7f896e1fe990, FUTEX_WAIT_BITSET|..., 410581, NULL) <unfinished>
                               ↑ main 在 pthread_join worker B
@@ -265,11 +266,11 @@ Ctrl-C 那一刻抓到的：
 ## 11. 关键认知
 
 - **pthread_mutex 是 NPTL 在用户态实现的 futex lock**：mutex 三态（0/1/2）对应"无锁 / 锁了无 waiter / 锁了有 waiter"，状态机清晰
-- **tsan 是 pthread 阶段的瑞士军刀**：靠 happens-before 分析，不是靠概率跑
+- **tsan 是 pthread 阶段瑞士军刀**：靠 happens-before 分析，不是靠概率跑
 - **lock ordering 是工程首选**：比 trylock + retry 更可预测
 - **mutex 不是性能优化，mutex 是正确性工具**：race window 小不代表对
 - **死锁的 strace 特征**：两条 mutex futex value=2 同时 WAIT，没 WAKE
-- **pthread_once 是 pthread 阶段的一次性初始化标准答案**：替代容易出错的 "check-then-init"
+- **pthread_once 是 pthread 阶段一次性初始化标准答案**：替代容易出错的 "check-then-init"
 
 ## 12. Capstone 对应
 

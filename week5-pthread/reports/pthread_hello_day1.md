@@ -1,7 +1,8 @@
 # Day 1: pthread_hello（线程生命周期 + 参数传递 + 退出码）
-日期：2026-08-20
-工具：pthread_create / pthread_join / pthread_detach / pthread_exit + strace
-对象：./build/pthread_hello（实际编译产物 pthread_demo）
+
+**日期**：2026-08-20  
+**工具**：`pthread_create` / `pthread_join` / `pthread_detach` / `pthread_exit` + strace  
+**对象**：`./build/pthread_hello`（实际编译产物 `pthread_demo`）
 
 ## 1. 目标
 
@@ -10,7 +11,7 @@
 | API / 机制 | 验证目标 |
 |---|---|
 | `pthread_create` | 创建线程；内核层是 `clone(...)` |
-| `pthread_join` | 阻塞等线程退出 + 取 pthread_exit 传出来的退出码 |
+| `pthread_join` | 阻塞等线程退出 + 取 `pthread_exit` 传出来的退出码 |
 | `pthread_detach` | 让线程自销，main 不 join 也能正常回收 |
 | `pthread_exit` | 线程主动退出 + 返回值（用 `(void*)(intptr_t)val` 强转） |
 | **`&i` 参数陷阱** | 多线程读同一地址 = 大家都看到循环末值 |
@@ -69,12 +70,12 @@ for (int i = 0; i < 3; i++) {
 | `pthread_join(tid, &retval)` | 阻塞等 + 取退出码 | join 已 detach 的线程 = EINVAL |
 | `pthread_detach(tid)` | 让线程自销 | detach 后不能再 join |
 | `pthread_exit((void*)retval)` | 线程主动退出 + 返回值 | retval 必须是稳定的内存（堆/全局），不能是栈 |
-| `pthread_self()` | 取 TID | pthread_t 不能直接 printf，要 `(unsigned long)` 强转 |
+| `pthread_self()` | 取 TID | `pthread_t` 不能直接 printf，要 `(unsigned long)` 强转 |
 
 ## 5. 内核层：pthread 是 `clone` + `futex`
 
-`pthread_create` 内部 = `clone(CLONE_VM | CLONE_FILES | CLONE_FS | CLONE_SIGHAND | CLONE_THREAD, ...)`。
-`pthread_join` 内部 = `futex(FUTEX_WAIT_BITSET | FUTEX_CLOCK_REALTIME)` 阻塞。
+`pthread_create` 内部 = `clone(CLONE_VM | CLONE_FILES | CLONE_FS | CLONE_SIGHAND | CLONE_THREAD, ...)`。  
+`pthread_join` 内部 = `futex(FUTEX_WAIT_BITSET | FUTEX_CLOCK_REALTIME)` 阻塞。  
 线程退出时 = `futex(FUTEX_WAKE_PRIVATE)` 唤醒 join。
 
 ## 6. strace 看什么
@@ -127,9 +128,8 @@ strace: Process 386849 attached                               ← 5 个工作线
  [Trap] thread id = 0
 ```
 
-**这一段 futex 互相 wait/wake 是 glibc 给 printf 加的内部锁**——
-保证多线程同时 printf 时一行不被截断。
-**EAGAIN 是 futex 抢锁失败的经典返回值**。
+**这一段 futex 互相 wait/wake 是 glibc 给 printf 加的内部锁**——保证多线程同时 printf 时一行不被截断。  
+**EAGAIN 是 futex 抢锁失败的经典返回值**。  
 （Day 2 mutex 阶段会显式做这件事。）
 
 ## 7. 测试结果
@@ -154,7 +154,7 @@ strace: Process 386849 attached                               ← 5 个工作线
 [Worker-4] done after 5 sec
 ```
 
-观察：
+**观察**：
 - 创建顺序：0/1/2/3/4
 - 退出顺序：0/1/2/3/4（sleep 时长顺序）
 - join 顺序：按 tid 数组顺序（0/1/2），但每个 join 实际等到对应线程完成
@@ -179,10 +179,9 @@ strace: Process 386849 attached                               ← 5 个工作线
 
 ### 7.3 top -H 验证线程数
 
-第一次跑 `top -H -p $(pgrep pthread_demo)` 抓到 `Threads: 0 total`——**进程已退出**。
-这是 top 时机问题，不是 bug。
-**正确做法**：把 main 末尾 `sleep(2)` 改 `sleep(10)`，另一个终端立刻 `top -H`；
-或用 `cat /proc/<pid>/status | grep Threads` 在程序运行中抓。
+第一次跑 `top -H -p $(pgrep pthread_demo)` 抓到 `Threads: 0 total`——**进程已退出**。  
+这是 top 时机问题，不是 bug。  
+**正确做法**：把 main 末尾 `sleep(2)` 改 `sleep(10)`，另一个终端立刻 `top -H`；或用 `cat /proc/<pid>/status | grep Threads` 在程序运行中抓。  
 **待改进**：在 Day 1 完整版里加一个长版本（`./pthread_demo --hold`），便于 top 验证。
 
 ## 8. 易踩坑（避坑清单 Day 1 更新）
@@ -190,7 +189,7 @@ strace: Process 386849 attached                               ← 5 个工作线
 1. **`&loop_var` 陷阱**：所有线程拿到循环末值，不是自己期望的 i。修法：`(void*)(intptr_t)i` 强转，或 malloc 一份独立内存。
 2. **编译必须 `-pthread`**：不仅 link 选项，还定义 `_REENTRANT` 宏，影响 stdio 锁的实现。不加可能编译过但运行崩。
 3. **pthread_join 不能 join 已 detach 的线程**：返回 EINVAL。
-4. **新线程默认 joinable**：必须 pthread_join 或 pthread_detach 二选一，**否则线程状态在进程退出后才回收**（不算 leak，但 joinable 状态机不闭环）。
+4. **新线程默认 joinable**：必须 `pthread_join` 或 `pthread_detach` 二选一，**否则线程状态在进程退出后才回收**（不算 leak，但 joinable 状态机不闭环）。
 5. **pthread_exit 传栈变量会失效**：返回值必须指向堆/全局/静态。
 6. **detached 线程 printf 丢输出**：main 退出时 detached 线程还在跑 → stdio buffer 没机会 flush。**必须 fflush + sleep 兜底**。
 7. **pthread_t 不能直接 printf**：要 `(unsigned long)` 强转，否则格式不匹配（pthread_t 在 glibc 是 `unsigned long`，在 musl 是结构体，跨平台更不能用）。
@@ -224,5 +223,5 @@ pthread 阶段对应 Capstone 的"**进程内多线程模块**"：
 └────────────────────────────────────────────────┘
 ```
 
-**Day 1 的产出**：理解"线程是怎么活的"——生命周期 / 参数 / 退出码。
+**Day 1 的产出**：理解"线程是怎么活的"——生命周期 / 参数 / 退出码。  
 **Day 2-4 会逐步加锁、加条件变量、加 ring buffer**——Capstone 的多线程骨架成形。

@@ -4,8 +4,7 @@
 工具：epoll + inotify
 
 ## 1. 目标
-在 Day 1 单 fd（stdin）基础上，加入 inotify 监控 `/tmp/epoll_watch.txt` 的
-IN_MODIFY 事件。**一个 epoll 实例同时管两个完全不同类型的 fd**。
+在 Day 1 单 fd（stdin）基础上，加入 inotify 监控 `/tmp/epoll_watch.txt` 的 IN_MODIFY 事件。**一个 epoll 实例同时管两个完全不同类型的 fd**。
 
 ## 2. 架构变化
 
@@ -18,8 +17,7 @@ IN_MODIFY 事件。**一个 epoll 实例同时管两个完全不同类型的 fd*
               (键盘输入)    (文件修改事件)
 ```
 
-epoll 是 fd 类型无关的 —— 它不关心是 pipe / socket / inotify / signalfd，
-只要 `poll()` 语义支持。**这就是为什么 epoll 能成为 Linux 一切 IO 多路复用的核心**。
+epoll 是 fd 类型无关的 —— 它不关心是 pipe / socket / inotify / signalfd，只要 `poll()` 语义支持。**这就是为什么 epoll 能成为 Linux 一切 IO 多路复用的核心**。
 
 ## 3. 关键代码增量
 
@@ -31,20 +29,17 @@ int wd = inotify_add_watch(inotify_fd, "/tmp/...", IN_MODIFY); // 2. 加 watch
 epoll_ctl(epfd, EPOLL_CTL_ADD, inotify_fd, &ev);
 ```
 
-`inotify_init` 返回的 fd 本身可读可 poll，**它就是一个 fd**，这是它能塞进
-epoll 的根本原因。读它 = 拿到一串 `struct inotify_event`。
+`inotify_init` 返回的 fd 本身可读可 poll，**它就是一个 fd**，这是它能塞进 epoll 的根本原因。读它 = 拿到一串 `struct inotify_event`。
 
 ### 3.2 多 fd 路由
-epoll_wait 返回的 events 数组里每个 `events[i].data.fd` 是当初 add 时塞进去的
-标识。在循环里用 fd 区分来源：
+epoll_wait 返回的 events 数组里每个 `events[i].data.fd` 是当初 add 时塞进去的标识。在循环里用 fd 区分来源：
 ```c
 if (fd == STDIN_FILENO)        { /* read + echo */ }
 else if (fd == inotify_fd)     { /* 解析 inotify_event */ }
 ```
 
 ### 3.3 inotify 事件解析（变长记录）
-inotify 的 read 返回的是**多个 `inotify_event` 紧凑排列**，每个 event 后面
-挂变长的 `name[]`（文件名）。解析用指针推进：
+inotify 的 read 返回的是**多个 `inotify_event` 紧凑排列**，每个 event 后面挂变长的 `name[]`（文件名）。解析用指针推进：
 ```c
 char *ptr = buf;
 while (ptr < buf + nr) {
@@ -62,8 +57,7 @@ if (!(rev & EPOLLIN))            { /* 不是可读事件，跳过 */ continue; }
 // 再按 fd 分支
 ```
 
-**为什么先 ERR/HUP 再 EPOLLIN**：ERR/HUP 是异常，要先识别再处理；
-EPOLLIN 是常规入口，分支前置会遮蔽异常。**逻辑正向写，别用 else-if 链掩盖**。
+**为什么先 ERR/HUP 再 EPOLLIN**：ERR/HUP 是异常，要先识别再处理；EPOLLIN 是常规入口，分支前置会遮蔽异常。**逻辑正向写，别用 else-if 链掩盖**。
 
 ## 4. 验证
 
@@ -76,8 +70,7 @@ EPOLLIN 是常规入口，分支前置会遮蔽异常。**逻辑正向写，别�
 echo test >> /tmp/epoll_watch.txt
 ```
 
-终端 A 应输出 `[inotify] mask = 0x... 文件发生修改：/tmp/...`。
-同时终端 A 输入"hello"应回显"hello"。
+终端 A 应输出 `[inotify] mask = 0x... 文件发生修改：/tmp/...`。同时终端 A 输入"hello"应回显"hello"。
 
 ## 5. strace 看什么
 
@@ -99,12 +92,9 @@ read(3, ...)                                  // 拿到 inotify_event
 
 ## 6. 关键认知
 
-- **epoll 通用性**：一切"有 fd 的对象"都能加入 epoll。这是 Linux 网络服务器
-  （socket）、信号处理（signalfd）、定时器（timerfd）统一的根因。
-- **变长记录解析**：inotify_event 跟 dirent、ifreq 一样是"header + trailing var"，
-  解析模板都是 `ptr += sizeof(header) + header.len`。
-- **事件过滤顺序很关键**：先 ERR/HUP 再 EPOLLIN，否则会被 else-if 链掩盖，
-  出 bug 时排查困难。
+- **epoll 通用性**：一切"有 fd 的对象"都能加入 epoll。这是 Linux 网络服务器（socket）、信号处理（signalfd）、定时器（timerfd）统一的根因。
+- **变长记录解析**：inotify_event 跟 dirent、ifreq 一样是"header + trailing var"，解析模板都是 `ptr += sizeof(header) + header.len`。
+- **事件过滤顺序很关键**：先 ERR/HUP 再 EPOLLIN，否则会被 else-if 链掩盖，出 bug 时排查困难。
 
 ## 7. Capstone 对应
 
@@ -113,5 +103,4 @@ read(3, ...)                                  // 拿到 inotify_event
 - 多个 `epoll_ctl ADD` 普通文件 fd → 周期 poll 各 sensor
 - 串口 fd / signalfd 之后可以无缝加进来
 
-下一步 Day 3 切到 mini_xargs 把"fork+exec"练熟，未来 Capstone 的报警子进程
-（如 fork 出去跑 `play_alarm.sh`）就要用 fork/exec/waitpid 三件套。
+下一步 Day 3 切到 mini_xargs 把"fork+exec"练熟，未来 Capstone 的报警子进程（如 fork 出去跑 `play_alarm.sh`）就要用 fork/exec/waitpid 三件套。

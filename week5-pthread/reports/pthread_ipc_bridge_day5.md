@@ -1,7 +1,8 @@
 # Day 5: pthread_ipc_bridge（pthread + IPC 跨进程 ring buffer）
-日期：2026-08-22
-工具：shm_open + mmap(MAP_SHARED) + pthread_mutex/condvar 跨进程 + sentinel
-对象：./build/pthread_ipc_bridge {writer|reader|cleanup}
+
+**日期**：2026-08-22  
+**工具**：`shm_open` + `mmap(MAP_SHARED)` + `pthread_mutex/condvar` 跨进程 + sentinel  
+**对象**：`./build/pthread_ipc_bridge {writer|reader|cleanup}`
 
 ## 1. 目标
 

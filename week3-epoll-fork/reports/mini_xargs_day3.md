@@ -4,8 +4,7 @@
 对象：./build/mini_xargs
 
 ## 1. 目标
-实现一个最简 xargs：从 stdin 每读一行就 fork+exec 一个子进程跑指定命令。
-最简版每行单独 fork（Day 4 才加 -n N 批量化）。
+实现一个最简 xargs：从 stdin 每读一行就 fork+exec 一个子进程跑指定命令。最简版每行单独 fork（Day 4 才加 -n N 批量化）。
 
 ```
 echo -e "a\nb\nc" | ./build/mini_xargs echo
@@ -48,11 +47,7 @@ return 0;
 | `execvp()` | 子进程替换自己的程序镜像为 cmd | 失败要在子进程里 `_exit(127)`，**不能 exit()** |
 | `waitpid(pid, &st, 0)` | 父进程阻塞回收指定子进程 | `<0` perror |
 
-**为什么 exec 失败用 `_exit(127)` 而非 `exit(127)`**：`exit()` 会刷新 stdio
-缓冲区 + 调 atexit 钩子。子进程 fork 后继承了父进程的 FILE* 缓冲区，
-父进程之后还要 printf 子进程状态。子进程 exec 失败时如果 `exit()`，会触发
-父进程缓冲区的"假 flush"，输出顺序乱掉。`_exit()` 直接 _exit syscall，
-不动 stdio —— 这是 POSIX 给 fork+exec 子进程的标准做法。
+**为什么 exec 失败用 `_exit(127)` 而非 `exit(127)`**：`exit()` 会刷新 stdio 缓冲区 + 调 atexit 钩子。子进程 fork 后继承了父进程的 FILE* 缓冲区，父进程之后还要 printf 子进程状态。子进程 exec 失败时如果 `exit()`，会触发父进程缓冲区的"假 flush"，输出顺序乱掉。`_exit()` 直接 _exit syscall，不动 stdio —— 这是 POSIX 给 fork+exec 子进程的标准做法。
 
 **为什么 127**：shell 约定"command not found"的退出码。
 
@@ -72,16 +67,14 @@ while (fgets(line, sizeof(line), stdin)) {   // 读一次
     ...
 }
 ```
-**症状**：`seq 1 5` 只输出 `2、4`（偶数行）；`echo -e "a\nb\nc"` 只输出 `b`。
-规律是**每隔一行丢一行**。
+**症状**：`seq 1 5` 只输出 `2、4`（偶数行）；`echo -e "a\nb\nc"` 只输出 `b`。规律是**每隔一行丢一行**。
 
 **调试路径**：
 1. 数字规律 → 怀疑"读两次"
 2. 数循环体里 fgets 出现次数 → 确认重复
 3. 删除第二次 fgets → 正常
 
-**教训**：看到"`seq` 输出偶数行"这种"半个对"的 bug，第一反应应该是"读 / 写偏移
-有重复"，而不是去查 fork 逻辑。
+**教训**：看到"`seq` 输出偶数行"这种"半个对"的 bug，第一反应应该是"读 / 写偏移有重复"，而不是去查 fork 逻辑。
 
 ## 5. strace 验证
 
@@ -105,22 +98,15 @@ execve("/usr/bin/echo", ["echo", "c"], ...) = 0
 wait4(442099, ...) = 442099
 ```
 
-每个 fork 出去的 child 都有一个对应的 wait4。**真 xargs 为了并发不会
-这么顺序等** —— Day 4 会做批量化（一次 fork 跑 N 个参数）。
+每个 fork 出去的 child 都有一个对应的 wait4。**真 xargs 为了并发不会这么顺序等** —— Day 4 会做批量化（一次 fork 跑 N 个参数）。
 
 ### 5.1 顺便看到的 PATH 搜索
-每个 child 的 execve 之前会有一串"失败"的 execve 尝试（`~/.jdks/.../echo`、
-`miniconda3/bin/echo`、`/usr/local/.../echo`...）—— 这是 `execvp` 按 `$PATH`
-**顺序搜索**同名可执行文件。`execv` 不做 PATH 搜索，路径必须是绝对或相对。
+每个 child 的 execve 之前会有一串"失败"的 execve 尝试（`~/.jdks/.../echo`、`miniconda3/bin/echo`、`/usr/local/.../echo`...）—— 这是 `execvp` 按 `$PATH` **顺序搜索**同名可执行文件。`execv` 不做 PATH 搜索，路径必须是绝对或相对。
 
 ## 6. 已知未做（Day 4 / 留坑）
 
-1. **stdout 缓冲**：管道场景下 stdout 是全缓冲，`printf("child pid=...")`
-   会卡在用户态缓冲区，直到 main 返回才冲出来。`seq 1 10` 时 echo 输出在前、
-   pid 日志在后，看起来像 fork 顺序乱，其实只是缓冲。要实时输出加
-   `setvbuf(stdout, NULL, _IOLBF, 0)`。
-2. **fgets 行长限制没保护**：>1023 字节的行会越界写。Day 3 输入是 echo/seq
-   没事，Day 4 要用真实日志测得补。
+1. **stdout 缓冲**：管道场景下 stdout 是全缓冲，`printf("child pid=...")` 会卡在用户态缓冲区，直到 main 返回才冲出来。`seq 1 10` 时 echo 输出在前、pid 日志在后，看起来像 fork 顺序乱，其实只是缓冲。要实时输出加 `setvbuf(stdout, NULL, _IOLBF, 0)`。
+2. **fgets 行长限制没保护**：>1023 字节的行会越界写。Day 3 输入是 echo/seq 没事，Day 4 要用真实日志测得补。
 3. **WIFSTOPPED 没处理**：被 SIGSTOP 停住的 child 走不到任何分支。
 4. **没有 -n N 参数**：Day 4 任务。
 
@@ -131,9 +117,7 @@ mini_xargs 是 Capstone **"报警动作进程化"** 的练习：
 - 用 `waitpid` 等子进程结束 → 拿退出码判断报警脚本是否成功
 - 不阻塞主循环（Day 4 的 -n 思路）→ 多报警并发
 
-week1 的 `inotify_minimal` 负责"温度突变通知"，
-本周的 mini_xargs 负责"通知触发后怎么 spawn 子任务"。
-两条积木线将来在 Capstone 主循环里汇合。
+week1 的 `inotify_minimal` 负责"温度突变通知"，本周的 mini_xargs 负责"通知触发后怎么 spawn 子任务"。两条积木线将来在 Capstone 主循环里汇合。
 
 ## 8. 易踩坑汇总（已加避坑清单）
 
