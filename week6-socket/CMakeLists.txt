@@ -10,13 +10,18 @@ endif()
 
 add_compile_options(-Wall -Wextra)
 
+# 0. 查找线程库
+find_package(Threads REQUIRED)
+
 # 1. 定义 M1-M3 的可执行文件（注意：这里不要包含 socket_lib）
 set(APP_TARGETS
     tcp_echo_server
-    tcp_echo_client    
+    tcp_echo_client
     tcp_multi_server
     udp_echo_server
     udp_echo_client
+    tcp_chat_server
+    tcp_chat_client
 )
 
 # 2. 批量创建可执行文件
@@ -29,9 +34,9 @@ add_library(socket_lib STATIC src/socket_lib.c)
 # 让所有链接了这个库的程序，都能自动找到 include/ 目录下的头文件
 target_include_directories(socket_lib PUBLIC ${CMAKE_SOURCE_DIR}/include)
 
-# 4. 让所有的可执行文件都链接 socket_lib
+# 4. 让所有的可执行文件都链接 socket_lib 和 pthread
 foreach(target ${APP_TARGETS})
-    target_link_libraries(${target} PRIVATE socket_lib)
+    target_link_libraries(${target} PRIVATE socket_lib Threads::Threads)
 endforeach()
 
 # 5. 统一输出目录
