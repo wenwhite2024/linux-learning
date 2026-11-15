@@ -1,0 +1,131 @@
+建议不要从 main.c 开始逐文件通读，而是跟着一条 SET_TEMP 37.2 请求走完全程。理解会快很多。
+
+## 1. 先看项目“怎么表现”
+
+先运行一遍，让静态代码和实际行为对应起来：
+
+cd /home/wenwhite/dev/projects/workspace/linux-learning/week8-project
+cmake -S . -B build
+cmake --build build --parallel
+./build/server config/server.conf
+
+另开一个终端：
+
+printf 'GET_TEMP\nSET_TEMP 37.2\nGET_TEMP\nGET_STATUS\nDIAG\nQUIT\n' | nc 127.0.0.1 8080
+
+你会看到温度被改到 37.2，随后 GET_STATUS、DIAG 都报告高温告警。先建立这个直观印象。
+
+## 2. 把测试当“可执行的需求文档”
+
+推荐先看：
+
+- test_protocol.c (test/test_protocol.c:1)：每条测试都对应一个协议行为。
+- verify_week8.sh (test/verify_week8.sh:1)：看外部客户端实际发送什么、期待什么响应。
+
+重点找这几类用例：
+
+半包 GET_TE
+粘包 GET_TEMP\nGET_STATUS\n
+SET_TEMP 37.2
+SET_TEMP abc
+SET_TEMP 200
+QUIT
+
+先知道“应该发生什么”，再看实现，阅读成本会低很多。
+
+## 3. 沿着一条请求看代码
+
+推荐阅读顺序：
+
+server.c
+  ↓
+request_pipeline.c
+  ↓
+protocol.c
+  ↓
+validator.c
+  ↓
+command_handler.c
+  ↓
+response.c
+
+对应位置：
+
+| 阶段 | 查看位置 | 要回答的问题 |
+|---|---|---|
+| 接收网络数据 | server.c (src/server.c:211) | 字节如何追加到连接缓冲区？ |
+| 分帧 | protocol.c (src/protocol/protocol.c:29) | 如何找到一条完整命令？ |
+| 语法解析 | protocol.c (src/protocol/protocol.c:71) | SET_TEMP 37.2 如何变成结构体？ |
+| 合法性检查 | validator.c (src/protocol/validator.c:5) | 为什么 200 会被拒绝？ |
+| 业务处理 | command_handler.c (src/command_handler.c:5) | 谁真正修改当前温度？ |
+| 生成响应 | response.c (src/protocol/response.c:1) | 结构体如何变回 OK TEMP 37.2\n？ |
+| 总编排 | request_pipeline.c (src/request_pipeline.c:9) | 五层如何串起来？ |
+
+理解架构的核心是这两个数据结构的转换：
+
+原始文本
+  ↓ protocol_parse_line()
+protocol_request_t      // 命令和参数
+  ↓ command_handler_execute()
+command_result_t        // 业务结果
+  ↓ protocol_format_response()
+响应文本
+
+只要你能说清这两个结构体分别在哪里产生、在哪里被消费，就已经理解项目主线了。
+
+## 4. 用 GDB 看真实执行路径
+
+项目带 -g，可以直接单步观察：
+
+gdb --args ./build/server config/server.conf
+
+在 GDB 中：
+
+set pagination off
+break request_pipeline_process_line
+run
+
+然后从另一个终端发送：
+
+printf 'SET_TEMP 37.2\n' | nc 127.0.0.1 8080
+
+程序停在断点后依次执行：
+
+print line
+next
+print request
+next
+print request.command
+next
+print request.temperature_c
+step
+
+还可以分别设置：
+
+break protocol_parse_line
+break protocol_validate_request
+break command_handler_execute
+break temperature_set
+break protocol_format_response
+
+这比只看代码更容易理解每一层的输入和输出。
+
+## 5. 一次小练习验证理解
+
+在不破坏现有逻辑的前提下，尝试增加：
+
+PING
+→ PONG
+
+你需要依次修改：
+
+1. protocol.h：增加命令枚举。
+2. protocol.c：识别 PING。
+3. validator.c：确认它合法。
+4. command_handler.c：生成 PONG 结果。
+5. response.c：输出 PONG\n。
+6. 单测和集成测试增加用例。
+
+如果六处都能自己定位，并且清楚为什么必须分别修改，就说明你已经理解了这套工程分层。
+
+codex resume 01a1588a-1da7-7c40-9ea1-09ea3c9fbefc

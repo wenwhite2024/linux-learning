@@ -49,7 +49,7 @@ int save_config(const DeviceConfig *config,const char *filepath,ConfigCallback s
 }
 
 //从文件加载配置
-int load_config(DeviceConfig *config,const char *filepath,    ,ConfigCallback fail_cb){
+int load_config(DeviceConfig *config,const char *filepath,ConfigCallback success_cb,ConfigCallback fail_cb){
     int fd = open(filepath,O_RDONLY);
     if(fd==-1){
         if(fail_cb) fail_cb("配置文件不存在或无法读取");

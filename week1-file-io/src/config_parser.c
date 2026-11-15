@@ -91,11 +91,12 @@ void parse_line(char *line){
     //查重
     ConfigNode *exist = find_node(key);
     if(exist!=NULL){
-        free(exist->value);
+        
         char* new_value =strdup(value);
         if(new_value == NULL){
            return;
         }
+        free(exist->value);//防止内存泄漏
         exist->value = new_value;
         return;
     }

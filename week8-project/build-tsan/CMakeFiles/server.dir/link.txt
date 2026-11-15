@@ -1,0 +1,1 @@
+/usr/bin/cc -fsanitize=thread -fno-omit-frame-pointer -fsanitize=thread CMakeFiles/server.dir/src/main.c.o -o server  libweek8_core.a -lpthread 

@@ -31,6 +31,7 @@ int main(int argc, char *argv[]) {
     if (logger_init(cfg.log_file) != 0) {
         fprintf(stderr, "Failed to initialize logger, using console only\n");
     }
+    logger_set_rate_limit(cfg.log_rate_limit_per_second);
 
     LOG_INFO("=== Week 8: 车载温度上报 + 诊断服务 ===");
     config_print(&cfg);

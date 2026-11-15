@@ -17,6 +17,9 @@ int logger_init(const char* filepath);
 //关闭日志文件
 void logger_close(void);
 
+// 设置每种日志级别每秒最多输出的条数；<=0 表示不限制
+void logger_set_rate_limit(int max_messages_per_second);
+
 //输出日志（线程安全）
 void log_message(log_level_t level,const char* fmt,...);
 

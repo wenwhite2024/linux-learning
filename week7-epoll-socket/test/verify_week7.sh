@@ -72,7 +72,7 @@ dd if=/dev/urandom bs=1024 count=10 2>/dev/null | base64 | head -c 10240 | timeo
 echo "[PASS] Large data transfer completed"
 echo
 
-# === 场景 4: Echo 正确性验证 ===
+# === 场景 4: Echo 正确性验证 === 
 echo "[Test 4] Echo correctness"
 TEST_MSG="unique_test_string_12345"
 RESPONSE=$(echo "$TEST_MSG" | timeout 5 ./build/tcp_echo_client 2>/dev/null | grep -o "Server:.*" | sed 's/Server: //')

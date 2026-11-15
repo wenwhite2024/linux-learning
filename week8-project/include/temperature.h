@@ -2,13 +2,17 @@
 #define TEMPERATURE_H
 
 #include <pthread.h>
+#include <stdatomic.h>
 
-//温度状态(共享)
 typedef struct{
-    float current_temp;
-    int interval_ms;    //采样间隔，单位毫秒
-    pthread_mutex_t mtx; //互斥锁  
-    volatile int running; //线程运行标志
+    float current_temp;          //当前温度
+    int interval_ms;          //采样间隔
+    pthread_mutex_t mtx;          //互斥锁
+    pthread_cond_t cv;            //条件变量
+    pthread_t thread;             //采集线程
+    atomic_bool running;          //线程运行状态
+    int interval_changed;        //间隔是否改变
+    int thread_started;          //线程是否已启动`
 }temp_state_t;
 
 //初始化温度模块
@@ -22,6 +26,9 @@ void temperature_stop(temp_state_t *state);
 
 //获取当前温度(线程安全)
 float temperature_get(const temp_state_t *state);
+
+//设置当前温度(线程安全)
+void temperature_set(temp_state_t *state, float temperature_c);
 
 //设置采样间隔(线程安全)
 void temperature_set_interval(temp_state_t *state,int interval_ms);

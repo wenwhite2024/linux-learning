@@ -17,6 +17,7 @@ static ssize_t full_write(int fd,const void *buf,size_t count){
     const char *p =buf;
     size_t left = count;
     while(left>0){
+        //管道、socket、套接字、FIFO：非常容易出现**部分写入（short‑write）**
         ssize_t w = write(fd,p,left);
         if(w ==-1){
             if(errno==EINTR)

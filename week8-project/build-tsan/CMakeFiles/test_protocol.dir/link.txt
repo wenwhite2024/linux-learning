@@ -1,0 +1,1 @@
+/usr/bin/cc -fsanitize=thread -fno-omit-frame-pointer -fsanitize=thread CMakeFiles/test_protocol.dir/test/test_protocol.c.o -o test_protocol  libweek8_core.a -lpthread 

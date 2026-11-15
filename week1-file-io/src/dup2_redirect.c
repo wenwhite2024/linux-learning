@@ -50,3 +50,15 @@ int main(int argc, char* argv[])
     }
     return 0;
 }
+
+// ## 坑：库缓冲区问题！
+
+// `printf` 是 C 库带缓冲区。
+// stdout 指向终端时：**行缓冲**，遇到`\n`就刷写内核。
+// stdout 重定向到普通文件：**变成全缓冲**，不会每一行自动刷。
+
+// > 
+// > 程序正常 return 退出，libc 会自动 fflush 所有缓冲区，数据落盘没问题。
+// > 如果在 dup2 之后、程序退出前调用 `_exit()` / `exit_group()` 直接结束进程（绕过 libc 清理），缓冲区数据会丢失，文件为空。
+
+// ✅修复手段（必要时手动刷）：fflush(stdout);
