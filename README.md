@@ -38,9 +38,6 @@ Week 7   非阻塞 Socket、epoll TCP server、边界测试
     │
     ▼
 Week 8   epoll + pthread + 协议流水线 + 配置/日志/诊断综合项目
-    │
-    ▼
-Week 9   测试方法复盘、Shell / Python 自动化测试
 ```
 
 ## 仓库结构
@@ -58,10 +55,7 @@ linux-learning/
 ├── week5-pthread/             # 线程与同步原语
 ├── week6-socket/              # TCP / UDP / Socket 抽象
 ├── week7-epoll-socket/        # epoll 网络服务器
-├── week8-project/             # 车载温度上报与诊断服务
-├── week9-review/              # Shell / Python 测试复盘
-├── week8-project-final-2026-12-02.zip
-└── week8-project-final-2026-12-02.zip.sha256
+└── week8-project/             # 车载温度上报与诊断服务
 ```
 
 各周保留独立目录和构建入口，方便按主题回看，不要求从仓库根目录统一构建。
@@ -79,7 +73,6 @@ linux-learning/
 | Week 6 | Socket | TCP/UDP echo、多客户端、模块化 Socket 库 | [README](week6-socket/README.md) |
 | Week 7 | epoll on Socket | 非阻塞 I/O、epoll TCP server、故障边界测试 | [README](week7-epoll-socket/README.md) |
 | Week 8 | Capstone | 多客户端温度服务、协议、线程、配置、日志、诊断 | [README](week8-project/README.md) |
-| Week 9 | 测试复盘 | Bash 断言、Python `unittest`/subprocess、pytest 练习 | `week9-review/` |
 
 ## Week 8 综合项目
 
@@ -200,14 +193,6 @@ do
 done
 ```
 
-Week 9 使用 Makefile 和 Python：
-
-```bash
-cd week9-review
-make test
-python3 -m pytest -q
-```
-
 ## 测试入口
 
 | 阶段 | 命令 |
@@ -220,7 +205,6 @@ python3 -m pytest -q
 | Week 6 | 按 README 的 M1～M4 验收项手动启动 server/client |
 | Week 7 | `bash week7-epoll-socket/test/verify_week7.sh` |
 | Week 8 | `ctest --test-dir week8-project/build` 和 `bash week8-project/test/verify_week8.sh` |
-| Week 9 | `make -C week9-review test` 和 Python 测试 |
 
 Week 2 的 Valgrind 等验证依赖本机安装对应工具；缺少可选工具时，以子目录
 README 中的说明为准。
@@ -251,10 +235,11 @@ README 中的说明为准。
 
 ## 最终交付物
 
-Week 8 最终源码归档：
+Week 8 项目的源码、构建配置、测试脚本和最终测试报告均保存在 `week8-project/` 目录中。
 
-- [week8-project-final-2026-12-02.zip](week8-project-final-2026-12-02.zip)
-- [SHA-256 校验文件](week8-project-final-2026-12-02.zip.sha256)
+- [最终归档说明与架构图](week8-project/docs/FINAL_ARCHIVE.md)
+- [最终测试报告](week8-project/docs/FINAL_TEST_REPORT.md)
+- [学习报告](week8-project/docs/REPORT.md)
 
 校验命令：
 
@@ -267,7 +252,6 @@ sha256sum -c week8-project-final-2026-12-02.zip.sha256
 - Phase 0 以学习笔记和独立练习为主，没有统一构建入口。
 - Week 8 的温度值由模拟线程产生，诊断中的 CPU/MEM 结果为固定模拟值。
 - Week 5/6 主要依靠功能演示和子目录验收清单，尚未全部接入统一自动化测试。
-- `week9-review` 是测试方法复盘目录，仍在持续整理。
 - 构建目录、运行日志和本地工具输出不参与 Week 8 最终源码归档。
 
 ## 后续方向
