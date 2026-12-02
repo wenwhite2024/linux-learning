@@ -237,16 +237,6 @@ README 中的说明为准。
 
 Week 8 项目的源码、构建配置、测试脚本和最终测试报告均保存在 `week8-project/` 目录中。
 
-- [最终归档说明与架构图](week8-project/docs/FINAL_ARCHIVE.md)
-- [最终测试报告](week8-project/docs/FINAL_TEST_REPORT.md)
-- [学习报告](week8-project/docs/REPORT.md)
-
-校验命令：
-
-```bash
-sha256sum -c week8-project-final-2026-12-02.zip.sha256
-```
-
 ## 当前边界
 
 - Phase 0 以学习笔记和独立练习为主，没有统一构建入口。
