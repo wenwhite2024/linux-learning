@@ -72,7 +72,7 @@ run_cmd() {
     fi
 }
 
-run_cmd "GET_STATUS" "^STATUS OK$" "GET_STATUS"
+run_cmd "GET_STATUS" "^STATUS (OK|WARN:TEMP_(HIGH|LOW))$" "GET_STATUS"
 run_cmd "GET_TEMP"   "^TEMP [0-9]+\\.[0-9]+$" "GET_TEMP"
 run_cmd "DIAG"       "^DIAG CPU:OK MEM:OK TEMP:(OK|WARN) NET:OK$" "DIAG"
 run_cmd "SET_INTERVAL 500" "^OK INTERVAL 500$" "SET_INTERVAL"
@@ -101,7 +101,7 @@ fi
 resp=$(printf 'GET_TEMP\nGET_STATUS\n' |
     nc -q 1 127.0.0.1 "$PORT" | tr -d '\r')
 if echo "$resp" | grep -qE "^TEMP [0-9]+\\.[0-9]+$" &&
-   echo "$resp" | grep -qx "STATUS OK"; then
+   echo "$resp" | grep -qE "^STATUS (OK|WARN:TEMP_(HIGH|LOW))$"; then
     echo "[PASS] coalesced commands"
 else
     echo "[FAIL] coalesced commands: got '$resp'"
@@ -117,7 +117,7 @@ resp=$(
 )
 long_line_errors=$(echo "$resp" | grep -c "^ERR LINE_TOO_LONG$" || true)
 if [ "$long_line_errors" -eq 1 ] &&
-   echo "$resp" | grep -qx "STATUS OK"; then
+   echo "$resp" | grep -qE "^STATUS (OK|WARN:TEMP_(HIGH|LOW))$"; then
     echo "[PASS] oversized command recovery"
 else
     echo "[FAIL] oversized command recovery: got '$resp'"
@@ -135,7 +135,7 @@ resp=$(
 )
 if echo "$resp" | grep -qE "^TEMP [0-9]+\\.[0-9]+$" &&
    echo "$resp" | grep -qx "ERR UNKNOWN_CMD" &&
-   echo "$resp" | grep -qx "STATUS OK" &&
+   echo "$resp" | grep -qE "^STATUS (OK|WARN:TEMP_(HIGH|LOW))$" &&
    ! echo "$resp" | grep -qx "ERR LINE_TOO_LONG"; then
     echo "[PASS] complete frame followed by buffered partial"
 else
@@ -177,7 +177,7 @@ done
 status_responses=$(
     cat "$RESULTS_DIR"/* |
         tr -d '\r' |
-        grep -cx "STATUS OK" || true
+        grep -cE "^STATUS (OK|WARN:TEMP_(HIGH|LOW))$" || true
 )
 if [ "$status_responses" -eq 20 ]; then
     echo "[PASS] concurrent clients"

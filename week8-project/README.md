@@ -13,6 +13,8 @@ week8-project/
 ├── config/
 │   └── server.conf
 ├── docs/
+│   ├── FINAL_ARCHIVE.md
+│   ├── FINAL_TEST_REPORT.md
 │   ├── LEARNING_PLAN.md
 │   └── REPORT.md
 ├── include/
@@ -177,9 +179,12 @@ bash test/verify_week8.sh
 
 42 项单元检查和 TCP 集成测试覆盖分帧、半包、粘包、LF/CRLF 长度边界、完整命令后的缓冲区尾部、嵌入 NUL、数值溢出、超长命令恢复、线程启停与 join、错误日志限流、空闲/半包超时、20 个并发客户端和 `QUIT` 关闭语义。
 
+最终归档说明和架构图见 `docs/FINAL_ARCHIVE.md`，详细测试证据见
+`docs/FINAL_TEST_REPORT.md`。
+
 ## 当前边界
 
-- 每个连接最多缓存 64 KiB 待发送数据；超过上限时服务器会关闭该连接，避免慢客户端无限占用内存。
+- 每个连接最多缓存 1 KiB 待发送数据；超过上限时服务器会关闭该连接，避免慢客户端无限占用内存。
 - 单进程最多保存 1024 个客户端连接状态，达到上限后新连接会被立即关闭。
 - 温度采集间隔的最小值和最大值在协议校验层定义，不来自配置文件。
 - 诊断中的 CPU、MEM 检查目前是固定模拟值；TEMP 和 NET 使用真实运行状态。

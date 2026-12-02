@@ -23,7 +23,14 @@ static int write_response(char *buffer,
 
 static const char *diagnostic_status_text(diagnostic_status_t status)
 {
-    return status == DIAGNOSTIC_WARN ? "WARN" : "OK";
+    switch (status) {
+    case DIAGNOSTIC_OK:
+        return "OK";
+    case DIAGNOSTIC_WARN:
+        return "WARN";
+    default:
+        return "UNKNOWN";
+    }
 }
 
 int protocol_format_response(const command_result_t *result,
@@ -34,12 +41,20 @@ int protocol_format_response(const command_result_t *result,
         return -1;
     }
 
-    if (result->status == COMMAND_RESULT_CLOSE) {
+    switch (result->status) {
+    case COMMAND_RESULT_OK:
+        break;
+
+    case COMMAND_RESULT_CLOSE:
         return write_response(buffer, buffer_size, "BYE\n");
-    }
-    if (result->status == COMMAND_RESULT_INTERNAL_ERROR) {
+
+    case COMMAND_RESULT_INTERNAL_ERROR:
         return protocol_format_error(PROTOCOL_ERR_INTERNAL,
-                                     buffer, buffer_size);
+                                buffer, buffer_size);
+
+    default:
+        return protocol_format_error(PROTOCOL_ERR_INTERNAL,
+                                buffer, buffer_size);
     }
 
     switch (result->outcome) {

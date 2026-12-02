@@ -1,6 +1,0 @@
-/home/wenwhite/dev/projects/workspace/linux-learning/week8-project/build-tsan/CMakeFiles/week8_core.dir
-/home/wenwhite/dev/projects/workspace/linux-learning/week8-project/build-tsan/CMakeFiles/server.dir
-/home/wenwhite/dev/projects/workspace/linux-learning/week8-project/build-tsan/CMakeFiles/test_protocol.dir
-/home/wenwhite/dev/projects/workspace/linux-learning/week8-project/build-tsan/CMakeFiles/test.dir
-/home/wenwhite/dev/projects/workspace/linux-learning/week8-project/build-tsan/CMakeFiles/edit_cache.dir
-/home/wenwhite/dev/projects/workspace/linux-learning/week8-project/build-tsan/CMakeFiles/rebuild_cache.dir

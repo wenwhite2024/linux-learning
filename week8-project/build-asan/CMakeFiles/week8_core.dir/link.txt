@@ -1,2 +1,0 @@
-/usr/bin/ar qc libweek8_core.a CMakeFiles/week8_core.dir/src/command_handler.c.o CMakeFiles/week8_core.dir/src/config.c.o CMakeFiles/week8_core.dir/src/diagnostic.c.o CMakeFiles/week8_core.dir/src/logger.c.o CMakeFiles/week8_core.dir/src/protocol/protocol.c.o CMakeFiles/week8_core.dir/src/protocol/response.c.o CMakeFiles/week8_core.dir/src/protocol/validator.c.o CMakeFiles/week8_core.dir/src/request_pipeline.c.o CMakeFiles/week8_core.dir/src/server.c.o CMakeFiles/week8_core.dir/src/temperature.c.o
-/usr/bin/ranlib libweek8_core.a

@@ -18,7 +18,7 @@ int request_pipeline_process_line(const char *line,
     }
 
     *close_connection = false;
-
+    
     protocol_request_t request;
     protocol_status_t status = protocol_parse_line(line, &request);
     if (status != PROTOCOL_STATUS_OK) {

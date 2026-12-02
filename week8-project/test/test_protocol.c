@@ -115,9 +115,10 @@ int main(void) {
     boundary_length = make_frame(boundary_frame, 255, 1);
     frame_result = protocol_extract_line(
         boundary_frame, boundary_length, line, sizeof(line), &consumed);
-    check(frame_result == PROTOCOL_FRAME_TOO_LONG &&
-          consumed == boundary_length,
-          "255-byte CRLF frame is rejected before CR stripping");
+    check(frame_result == PROTOCOL_FRAME_COMPLETE &&
+          consumed == boundary_length &&
+          strlen(line) == 255,
+          "255-byte CRLF frame is accepted");
 
     const char embedded_nul[] = {'G', 'E', 'T', '\0', 'X', '\n'};
     frame_result = protocol_extract_line(

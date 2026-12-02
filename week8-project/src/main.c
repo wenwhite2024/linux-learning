@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <signal.h>
-#include <string.h>
 #include "config.h"
 #include "server.h"
 #include "logger.h"
@@ -21,12 +20,16 @@ int main(int argc, char *argv[]) {
     }
 
     server_config_t cfg;
-    memset(&cfg, 0, sizeof(cfg));
-    if (config_load(conf_path, &cfg) != 0) {
-        // config_load 在失败前已填入默认值，无需额外处理
-        fprintf(stderr, "Failed to load config from %s, using defaults\n", conf_path);
-    }
 
+    /* 先初始化默认配置 */
+    config_set_defaults(&cfg);
+
+    /* 配置文件成功加载后覆盖默认值 */
+    if (config_load(conf_path, &cfg) != 0) {
+        fprintf(stderr,
+                "Failed to load config from %s, using defaults\n",
+                conf_path);
+    }
     // 初始化日志（配置加载后即可使用）
     if (logger_init(cfg.log_file) != 0) {
         fprintf(stderr, "Failed to initialize logger, using console only\n");

@@ -4,6 +4,9 @@
 #include <pthread.h>
 #include <stdatomic.h>
 
+#define TEMP_INPUT_MIN (-40.0f)
+#define TEMP_INPUT_MAX (150.0f)
+
 typedef struct{
     float current_temp;          //当前温度
     int interval_ms;          //采样间隔
@@ -15,7 +18,7 @@ typedef struct{
     int thread_started;          //线程是否已启动`
 }temp_state_t;
 
-//初始化温度模块
+//初始化温度模块：成功返回0；失败返回-1且内部资源已回滚
 int temperature_init(temp_state_t *state,int interval_ms);
 
 //启动温度采集线程
@@ -28,9 +31,9 @@ void temperature_stop(temp_state_t *state);
 float temperature_get(const temp_state_t *state);
 
 //设置当前温度(线程安全)
-void temperature_set(temp_state_t *state, float temperature_c);
+int temperature_set(temp_state_t *state, float temperature_c);
 
 //设置采样间隔(线程安全)
-void temperature_set_interval(temp_state_t *state,int interval_ms);
+int temperature_set_interval(temp_state_t *state,int interval_ms);
 
 #endif
